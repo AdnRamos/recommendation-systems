@@ -108,43 +108,18 @@ def step2_choose_algorithm() -> tuple[str, Path] | None:
 
 # ---------------------------------------------------------------- Passo 3 --
 
-def evaluate_userbased() -> None:
-    print("Padrões: test-ratio=0.2, seed=42, min-train=3, k=2, min-common=3.")
-    test_ratio = ask("test-ratio")
-    seed = ask("seed")
-    min_train = ask("min-train")
-    k = ask("k")
-    min_common = ask("min-common")
-    args = [sys.executable, str(USERBASED / "evaluate.py")]
-    for flag, value in (
-        ("--test-ratio", test_ratio),
-        ("--seed", seed),
-        ("--min-train", min_train),
-        ("--k", k),
-        ("--min-common", min_common),
-    ):
-        if value:
-            args += [flag, value]
-    run(*args)
-
-
-def evaluate_contentbased() -> None:
-    print("Padrões: test-ratio=0.2, seed=42, min-train=3, k=3, top-n=5.")
-    test_ratio = ask("test-ratio")
-    seed = ask("seed")
-    min_train = ask("min-train")
-    k = ask("k")
-    top_n = ask("top-n")
-    args = [sys.executable, str(CONTENTBASED / "evaluate.py")]
-    for flag, value in (
-        ("--test-ratio", test_ratio),
-        ("--seed", seed),
-        ("--min-train", min_train),
-        ("--k", k),
-        ("--top-n", top_n),
-    ):
-        if value:
-            args += [flag, value]
+def evaluate_algorithm(folder: Path) -> None:
+    defaults = {"test-ratio": 0.2, "seed": 42, "min-train": 3,
+                "k": 3 if folder == CONTENTBASED else 2, "top-n": 5}
+    if folder in (USERBASED, ITEMBASED):
+        defaults["min-common"] = 3 if folder == USERBASED else 2
+    print("Padrões do avaliador (" + ", ".join(
+        f"{name}={default}" for name, default in defaults.items()
+    ) + ").")
+    args = [sys.executable, str(folder / "evaluate.py")]
+    for name in defaults:
+        if value := ask(name):
+            args += [f"--{name}", value]
     run(*args)
 
 
@@ -156,25 +131,22 @@ def step3_run_algorithm(label: str, folder: Path) -> None:
     print("-" * 60)
     input("\nPressione Enter para continuar...")
 
-    # O item-based ainda não tem avaliação própria, e o knowledge-based não usa
-    # notas (não há o que esconder para testar).
-    evaluators = {USERBASED: evaluate_userbased, CONTENTBASED: evaluate_contentbased}
-    evaluate = evaluators.get(folder)
+    can_evaluate = folder in (USERBASED, ITEMBASED, CONTENTBASED)
     while True:
         print(f"\n=== Passo 3 — {label} ===")
         if folder == KNOWLEDGEBASED:
             print("  1) Informar requisitos e receber recomendações (catálogo de câmeras)")
         else:
             print("  1) Treinar com a base real e recomendar")
-        if evaluate:
+        if can_evaluate:
             if folder == CONTENTBASED:
                 print("  2) Avaliar o modelo (MAE/RMSE do KNN e Precision/Recall do perfil)")
             else:
-                print("  2) Avaliar o modelo (MAE/RMSE sobre notas escondidas de teste)")
+                print("  2) Avaliar o modelo (MAE/RMSE das notas e Precision/Recall do ranking)")
         print("  3) Voltar (escolher outro algoritmo)")
         print("  0) Sair")
 
-        valid = {"1", "3", "0"} | ({"2"} if evaluate else set())
+        valid = {"1", "3", "0"} | ({"2"} if can_evaluate else set())
         choice = read_choice("\nEscolha uma opção: ", valid)
 
         if choice == "0":
@@ -188,8 +160,8 @@ def step3_run_algorithm(label: str, folder: Path) -> None:
             present.step_recommend(model)
             print("-" * 60)
             input("\nPressione Enter para continuar...")
-        elif choice == "2" and evaluate:
-            evaluate()
+        elif choice == "2":
+            evaluate_algorithm(folder)
 
 
 def main() -> None:

@@ -8,10 +8,10 @@ permite compará-los entre si; o baseado em conhecimento usa um catálogo própr
 
 | Pasta | Método | Status |
 |---|---|---|
-| [`userbased-nearestneighbor`](userbased-nearestneighbor) | Filtragem colaborativa baseada em **usuário** (similaridade de Pearson) | Algoritmo + avaliação (MAE/RMSE/cobertura) |
-| [`itembased-nearestneighbor`](itembased-nearestneighbor) | Filtragem colaborativa baseada em **item** (cosseno ajustado) | Algoritmo + exemplo; avaliação pendente |
+| [`userbased-nearestneighbor`](userbased-nearestneighbor) | Filtragem colaborativa baseada em **usuário** (similaridade de Pearson) | Algoritmo + avaliação de notas e ranking |
+| [`itembased-nearestneighbor`](itembased-nearestneighbor) | Filtragem colaborativa baseada em **item** (cosseno ajustado) | Algoritmo + avaliação de notas e ranking |
 | [`content-based_recommendation`](content-based_recommendation) | Filtragem baseada em **conteúdo** (TF-IDF + cosseno; vizinhos mais próximos e perfil de Rocchio) | Algoritmo + avaliação (MAE/RMSE/cobertura e Precision/Recall@N) |
-| [`knowledge-based_recommendation`](knowledge-based_recommendation) | Recomendação **baseada em conhecimento** (Slide 4): consulta conjuntiva, QuickXPlain, diagnósticos e reparos, utilidade multiatributo e casos com críticas | Algoritmo + exemplo do capítulo (câmeras P1 a P8) conferido com o slide; sem avaliação (não usa notas) |
+| [`knowledge-based_recommendation`](knowledge-based_recommendation) | Recomendação **baseada em conhecimento** (Slide 4): consulta conjuntiva, QuickXPlain, diagnósticos e reparos, utilidade multiatributo e casos com críticas | Algoritmo + demonstração com o catálogo de câmeras P1 a P8 |
 
 ## Terminal navegável
 
@@ -32,14 +32,36 @@ Ele guia em 3 passos:
    estimada**. No content-based, mostra o TF-IDF dos itens, o cosseno com o
    perfil e o ranking. No knowledge-based, reproduz o exemplo das câmeras do
    capítulo (usa o catálogo próprio `data/catalog.csv`, não a base de notas).
-3. **O que fazer com ele** — treinar com a base real e recomendar pra um
-   usuário, ou (no user-based e no content-based) avaliar o modelo (MAE/RMSE
-   sobre notas escondidas de teste; o content-based também mede
-   Precision/Recall@N do perfil).
+3. **O que fazer com ele** — treinar e recomendar ou avaliar os métodos
+   user-based, item-based e content-based. No knowledge-based, informe
+   requisitos para receber recomendações do catálogo.
 
 Os parâmetros são pedidos só quando fazem sentido (ex.: pra qual usuário
 recomendar, ou os parâmetros da avaliação), com um padrão sensato se você só
 apertar Enter. Sai com `0` em qualquer passo.
+
+## Métricas de avaliação
+
+As funções do [Slide 5](../slides/Slide%205.pdf) ficam em [metrics.py](metrics.py).
+A avaliação usa notas escondidas do treino.
+
+- **MAE** é a média de `|nota prevista − nota real|` nos pares de teste com
+  previsão. O avaliador também exibe RMSE e cobertura das previsões.
+- **Precision@N** é a quantidade de itens relevantes recomendados dividida
+  pela quantidade de itens efetivamente retornados, até o limite de N.
+- **Recall@N** é a quantidade de itens relevantes recomendados dividida pela
+  quantidade total de itens relevantes nas notas escondidas do usuário.
+
+Uma nota escondida de pelo menos 4 define um item relevante. Os rankings
+excluem itens presentes no treino. A avaliação calcula a média por usuário
+entre aqueles com pelo menos um item relevante no teste. Uma lista vazia
+para um desses usuários dá zero nas duas métricas. No content-based, o KNN
+prevê as notas e o perfil de Rocchio gera o ranking. Nos colaborativos, o
+mesmo KNN faz ambas as tarefas.
+
+No exercício do slide, o recomendador 1 retorna 5 itens relevantes entre 10
+e o recomendador 2 retorna 3 entre 5. Com 20 itens relevantes no total, isso
+dá Precision de 50% e 60% e Recall de 25% e 15%, respectivamente.
 
 ## Base dummy
 

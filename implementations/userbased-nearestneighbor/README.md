@@ -66,12 +66,14 @@ item, ponderadas pela semelhança.
   similaridade). As notas de teste somem do dicionário de treino — não
   podem vazar pro cálculo de similaridade nem de médias.
 
-- **`evaluate(train, test, k, min_common)`** — treina um `UserBasedKNN` só
+- **`evaluate(train, test, k, min_common, top_n=5)`** — treina um `UserBasedKNN` só
   com `train`, prevê cada `(usuário, item)` de `test` e compara com a nota
   real escondida. Devolve **MAE** (erro médio absoluto), **RMSE** (penaliza
   mais os erros grandes) e **cobertura** (fração das notas de teste que
   tiveram previsão — as que caíram em `None` por falta de vizinho contam
-  contra a cobertura, não entram no erro).
+  contra a cobertura, não entram no erro). Mede Precision@N e Recall@N
+  no ranking do mesmo modelo.
+  [Definições das métricas](../README.md#métricas-de-avaliação)
 
 ## Passo a passo da implementação
 
@@ -104,12 +106,9 @@ py evaluate.py
 py present.py
 ```
 
-`evaluate.py` aceita `--test-ratio`, `--seed`, `--min-train`, `--k` e
-`--min-common` para experimentar outras divisões; por padrão usa 20% das
-notas de cada usuário como teste (semente fixa `42`, mínimo de 3 notas no
-treino). Sobre a base dummy atual (seed `42`, 35 usuários, 24 itens, 600
-avaliações), a cobertura é de 100% com MAE ≈ 0,76 e RMSE ≈ 0,97 — esses
-números mudam a cada `generate_dataset.py --seed` diferente.
+`evaluate.py` aceita `--test-ratio`, `--seed`, `--min-train`, `--k`,
+`--min-common` e `--top-n`. Por padrão, usa 20% das notas de cada usuário
+como teste, com semente `42` e mínimo de 3 notas no treino.
 
 ## Resultado do exemplo do Slide 2
 
@@ -133,6 +132,5 @@ antes de criar o modelo; nunca pode participar da similaridade nem das médias.
 
 **Fase 1 — algoritmo (`recommender.py`, `example_slide.py`):** concluída.
 
-**Fase 2 — avaliação (`evaluate.py`):** concluída (MAE, RMSE, cobertura).
-NDCG@N fica como próximo passo, caso a apresentação precise avaliar também
-a ordenação do Top-N, não só o erro de nota a nota.
+**Fase 2 — avaliação (`evaluate.py`)** concluída, com MAE, RMSE, cobertura,
+Precision@N e Recall@N.

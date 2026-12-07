@@ -4,9 +4,8 @@ Esconde uma parte das notas de cada usuário (como no user-based) e mede:
 
 - ContentBasedKNN (vizinhos mais próximos): MAE, RMSE e cobertura sobre as
   notas escondidas — o quanto a nota estimada se aproxima da real.
-- RocchioProfile (perfil): Precision@N e Recall@N — dos N itens recomendados
-  a cada usuário, quantos eram itens que ele de fato curtiu (nota ≥ limiar)
-  e estavam escondidos no teste.
+- RocchioProfile (perfil): Precision@N e Recall@N sobre os itens curtidos
+  (nota ≥ limiar) que ficaram escondidos no teste e o ranking de até N itens.
 
 Os vetores TF-IDF dependem só do conteúdo dos itens (não das notas), então
 usar a coleção inteira de itens não vaza notas de teste.
@@ -17,10 +16,14 @@ from __future__ import annotations
 import argparse
 import math
 import random
+import sys
 from pathlib import Path
 
 from recommender import (ContentBasedKNN, Ratings, RocchioProfile, TfIdf,
                          load_items, load_ratings)
+
+sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
+from metrics import evaluate_ranking, mae
 
 DATA_DIR = Path(__file__).parent / "data"
 
@@ -58,10 +61,9 @@ def evaluate_knn(train: Ratings, test: list[tuple[str, str, float]],
         prediction = model.predict(user_id, item_id)
         if prediction is not None:
             errors.append(prediction.score - true_rating)
-    mae = sum(abs(e) for e in errors) / len(errors) if errors else math.nan
     rmse = math.sqrt(sum(e * e for e in errors) / len(errors)) if errors else math.nan
     coverage = len(errors) / len(test) if test else math.nan
-    return {"mae": mae, "rmse": rmse, "coverage": coverage,
+    return {"mae": mae(errors), "rmse": rmse, "coverage": coverage,
             "evaluated": len(errors), "total_test": len(test)}
 
 
@@ -70,23 +72,9 @@ def evaluate_rocchio(train: Ratings, test: list[tuple[str, str, float]],
                      like_threshold: float = 4.0) -> dict[str, float]:
     """Precision@N e Recall@N sobre os itens curtidos que ficaram escondidos."""
     model = RocchioProfile(train, vectors, like_threshold=like_threshold)
-    hidden_liked: dict[str, set[str]] = {}
-    for user_id, item_id, rating in test:
-        if rating >= like_threshold:
-            hidden_liked.setdefault(user_id, set()).add(item_id)
-    precisions: list[float] = []
-    recalls: list[float] = []
-    for user_id, liked in hidden_liked.items():
-        recommended = {rec.item_id for rec in model.recommend(user_id, n)}
-        hits = len(recommended & liked)
-        precisions.append(hits / n)
-        recalls.append(hits / len(liked))
-    count = len(precisions)
-    return {
-        "precision": sum(precisions) / count if count else math.nan,
-        "recall": sum(recalls) / count if count else math.nan,
-        "users": count,
-    }
+    return evaluate_ranking(
+        test, lambda user, limit: (item.item_id for item in model.recommend(user, limit)), n, like_threshold
+    )
 
 
 def main() -> None:
@@ -98,6 +86,8 @@ def main() -> None:
     parser.add_argument("--k", type=int, default=3)
     parser.add_argument("--top-n", type=int, default=5)
     args = parser.parse_args()
+    if args.top_n < 1:
+        parser.error("--top-n deve ser pelo menos 1.")
 
     ratings = load_ratings(args.data / "ratings.csv")
     items = load_items(args.data / "items.csv")

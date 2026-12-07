@@ -5,9 +5,13 @@ from __future__ import annotations
 import argparse
 import math
 import random
+import sys
 from pathlib import Path
 
 from recommender import Ratings, UserBasedKNN, load_ratings
+
+sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
+from metrics import evaluate_ranking, mae
 
 DEFAULT_PATH = Path(__file__).parent / "data" / "ratings.csv"
 
@@ -37,23 +41,23 @@ def split_ratings(ratings: Ratings, test_ratio: float = 0.2, seed: int = 42,
 
 
 def evaluate(train: Ratings, test: list[tuple[str, str, float]], k: int = 2,
-             min_common: int = 3) -> dict[str, float]:
-    """Treina sobre `train` e mede erro apenas sobre as notas escondidas em `test`."""
+             min_common: int = 3, top_n: int = 5) -> dict[str, float]:
+    """Avalia as notas escondidas e o ranking de itens fora do treino."""
     model = UserBasedKNN(train, k=k, min_common=min_common)
     errors: list[float] = []
     for user_id, item_id, true_rating in test:
         prediction = model.predict(user_id, item_id)
         if prediction is not None:
             errors.append(prediction.score - true_rating)
-    mae = sum(abs(e) for e in errors) / len(errors) if errors else math.nan
     rmse = math.sqrt(sum(e * e for e in errors) / len(errors)) if errors else math.nan
     coverage = len(errors) / len(test) if test else math.nan
     return {
-        "mae": mae,
+        "mae": mae(errors),
         "rmse": rmse,
         "coverage": coverage,
         "evaluated": len(errors),
         "total_test": len(test),
+        **evaluate_ranking(test, lambda user, n: (item.item_id for item in model.recommend(user, n)), top_n),
     }
 
 
@@ -65,16 +69,21 @@ def main() -> None:
     parser.add_argument("--min-train", type=int, default=3)
     parser.add_argument("--k", type=int, default=2)
     parser.add_argument("--min-common", type=int, default=3)
+    parser.add_argument("--top-n", type=int, default=5)
     args = parser.parse_args()
+    if args.top_n < 1:
+        parser.error("--top-n deve ser pelo menos 1.")
 
     ratings = load_ratings(args.data)
     train, test = split_ratings(ratings, args.test_ratio, args.seed, args.min_train)
-    metrics = evaluate(train, test, args.k, args.min_common)
+    metrics = evaluate(train, test, args.k, args.min_common, args.top_n)
 
     print(f"Usuários: {len(ratings)}  Notas de teste: {metrics['total_test']}")
     print(f"Cobertura: {metrics['coverage']:.1%} ({metrics['evaluated']} previstas)")
     print(f"MAE:  {metrics['mae']:.4f}")
     print(f"RMSE: {metrics['rmse']:.4f}")
+    print(f"Precision@{args.top_n}: {metrics['precision']:.4f}")
+    print(f"Recall@{args.top_n}:    {metrics['recall']:.4f} ({metrics['users']} usuários com itens relevantes)")
 
 
 if __name__ == "__main__":

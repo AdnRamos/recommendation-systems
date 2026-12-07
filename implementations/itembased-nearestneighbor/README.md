@@ -83,9 +83,11 @@ notas que o próprio usuário já deu aos itens mais parecidos.
 6. **Gerar recomendações** repetindo o passo 5 para todo item não avaliado
    — `.recommend()`.
 
-Falta o passo de **avaliação** (treino/teste, MAE/RMSE/cobertura) — ver
-"Próximos passos" abaixo; o `userbased-nearestneighbor/evaluate.py` serve de
-modelo pra isso.
+O passo de **avaliação** está em `evaluate.py`. Ele usa a mesma divisão por
+usuário, semente e notas escondidas do User-Based, permitindo comparar
+MAE, RMSE, cobertura, Precision@N e Recall@N na mesma base. O padrão do
+Item-Based é `min_common=2`. Use `--top-n` para alterar o corte de 5 itens.
+[Definições das métricas](../README.md#métricas-de-avaliação)
 
 ## Executar
 
@@ -95,6 +97,7 @@ use `py ../menu.py` para o terminal navegável):
 
 ```powershell
 py example_slide.py
+py evaluate.py
 py present.py
 ```
 
@@ -119,7 +122,8 @@ usada aqui — veja [`implementations/generate_dataset.py`](../generate_dataset.
 que escreve uma cópia idêntica em ambas as pastas para os dois métodos serem
 comparáveis sobre os mesmos dados.
 
-## Próximos passos
+## Limite da avaliação
 
-- `evaluate.py` com o mesmo split treino/teste do método baseado em usuário,
-  para comparar MAE/RMSE/cobertura entre os dois algoritmos lado a lado.
+MAE e RMSE medem erro apenas onde houve previsão; a cobertura informa a fração
+das notas de teste previstas. Esses números em uma base sintética e em uma
+única divisão não provam superioridade geral de um método.

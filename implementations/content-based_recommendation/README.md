@@ -48,8 +48,9 @@ Esconde uma parte das notas de cada usuário (mesma divisão do user-based) e
 mede, sobre o que foi escondido:
 
 - **KNN**: MAE, RMSE e cobertura da nota estimada.
-- **Rocchio**: Precision@N e Recall@N — dos N itens recomendados, quantos eram
-  itens curtidos que estavam escondidos.
+- **Rocchio**: Precision@N e Recall@N sobre os itens curtidos escondidos
+  no teste e o ranking de até N recomendações.
+  [Definições das métricas](../README.md#métricas-de-avaliação)
 
 ## Passo a passo da implementação
 
