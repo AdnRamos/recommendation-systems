@@ -75,13 +75,16 @@ def step1_generate_dataset() -> None:
     print("  1) Gerar/regerar a base (grava em userbased-nearestneighbor/data/,")
     print("     itembased-nearestneighbor/data/ e content-based_recommendation/data/)")
     print("  2) Pular (já tenho uma base gerada)")
-    choice = read_choice("\nEscolha uma opção: ", {"1", "2"})
+    print("  3) Rodar o projeto MovieLens 1M (treino 80%, teste 20%)")
+    choice = read_choice("\nEscolha uma opção: ", {"1", "2", "3"})
     if choice == "1":
         seed = ask("seed")
         args = [sys.executable, str(ROOT / "generate_dataset.py")]
         if seed:
             args += ["--seed", seed]
         run(*args)
+    elif choice == "3":
+        run(sys.executable, "-u", str(ROOT / "movielens-1m" / "experiment.py"))
 
 
 # ---------------------------------------------------------------- Passo 2 --

@@ -10,6 +10,11 @@ def mae(errors: Sequence[float]) -> float:
     return sum(abs(error) for error in errors) / len(errors) if errors else math.nan
 
 
+def mse(errors: Sequence[float]) -> float:
+    """Média de (nota prevista - nota real)² nos pares com previsão."""
+    return sum(error ** 2 for error in errors) / len(errors) if len(errors) else math.nan
+
+
 def precision(recommended: Set[str], relevant: Set[str]) -> float:
     """Acertos / total de itens recomendados"""
     """Fração dos itens recomendados que são relevantes."""

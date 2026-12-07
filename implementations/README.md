@@ -1,10 +1,13 @@
 # Implementações
 
-Implementações em Python puro (sem dependências externas) dos algoritmos de
+Exemplos em Python puro (sem dependências externas) dos algoritmos de
 filtragem colaborativa, baseada em conteúdo e baseada em conhecimento vistos na
 disciplina. Os métodos colaborativos e o de conteúdo usam a mesma base dummy de
 avaliações (gerada por [`generate_dataset.py`](generate_dataset.py)), o que
 permite compará-los entre si; o baseado em conhecimento usa um catálogo próprio.
+
+O [projeto MovieLens 1M](movielens-1m/README.md) usa NumPy e PyTorch e pode
+ser aberto com a opção 3 da primeira tela do menu.
 
 | Pasta | Método | Status |
 |---|---|---|

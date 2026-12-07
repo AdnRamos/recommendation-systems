@@ -60,6 +60,7 @@ Função do Sistema de Recomendação. Coleta de Informações. Estratégias de 
 ├── implementations/               # implementações dos algoritmos vistos em aula
 │   ├── userbased-nearestneighbor/ # filtragem colaborativa baseada em usuário
 │   ├── itembased-nearestneighbor/ # filtragem colaborativa baseada em item
+│   ├── movielens-1m/              # projeto de conclusão, avaliação 80/20
 │   └── diffrec/                   # reprodução experimental do artigo DiffRec
 └── README.md
 ```
@@ -71,6 +72,10 @@ filtragem colaborativa, com exemplos reproduzindo os slides da disciplina e
 testes automatizados. Veja o [README de `implementations/`](implementations/README.md)
 para a lista de métodos, o status de cada um e como preparar o ambiente para
 rodar o código e os testes.
+
+O [projeto de conclusão de conteúdo](implementations/movielens-1m/README.md)
+avalia um KNN colaborativo no MovieLens 1M, com divisão 80/20 e comparação
+entre quatro quantidades de vizinhos.
 
 A [reprodução do DiffRec](implementations/diffrec/README.md) usa PyTorch e
 as partições oficiais de MovieLens-1M, Yelp e Amazon-book. Consulte o guia
